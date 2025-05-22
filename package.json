@@ -9,7 +9,7 @@
   "author": "",
   "license": "ISC",
   "description": "",
-  "devDependencies": {
+  "dependencies": {
     "jsdom": "^26.1.0",
     "webpack-sources": "^3.2.3"
   }
