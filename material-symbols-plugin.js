@@ -3,7 +3,7 @@ const path = require("path")
 const crypto = require("crypto")
 const axios = require("axios")
 const { Compilation } = require("webpack")
-const { generateAtlasViewsFromReferences } = require("./utils.js")
+const { generateAtlasViewsFromReferences, createDirectoriesForFile } = require("./utils.js")
 
 
 class MaterialSymbolsDownloader {
@@ -125,6 +125,8 @@ class MaterialSymbolsAtlasPlugin {
 							atlas = await generateAtlasViewsFromReferences(svgRefs)
 							await cache.storePromise(cacheKey, null, atlas)
 						}
+
+						createDirectoriesForFile(this.filename)
 
 						compilation.emitAsset(
 							this.filename,

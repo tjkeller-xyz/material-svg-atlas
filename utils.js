@@ -74,5 +74,8 @@ async function generateAtlasViewsFromReferences(refs, symbolId) {
 	return generateAtlasViews(result.symbol.sprite.contents.toString(), symbolId)
 }
 
+function createDirectoriesForFile(filePath) {
+	fs.mkdirSync(path.dirname(filePath), { recursive: true })
+}
 
-module.exports = { generateAtlasViews, generateAtlasViewsFromReferences }
+module.exports = { generateAtlasViews, generateAtlasViewsFromReferences, createDirectoriesForFile }
