@@ -1,3 +1,5 @@
+const fs = require("fs")
+const path = require("path")
 const svgSprite = require("svg-sprite")
 const { optimize } = require("svgo")
 const { JSDOM } = require("jsdom")
