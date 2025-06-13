@@ -1,5 +1,5 @@
 {
-  "name": "svg-symbol-atlas-view-plugin",
+  "name": "material-svg-atlas-plugin-webpack",
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
