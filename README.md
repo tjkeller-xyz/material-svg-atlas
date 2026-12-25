@@ -1,6 +1,6 @@
-# material-svg-atlas-plugin-webpack
-This is a webpack plugin to generate an SVG atlas of select glyphs from the
-[Material Symbols](https://fonts.google.com/icons) library.
+# material-svg-atlas
+This is a webpack and Vite plugin to generate an SVG atlas of select glyphs
+from the [Material Symbols](https://fonts.google.com/icons) library.
 
 ## SVG Atlas
 An SVG atlas improves websites by storing all icons and reusable graphics in
@@ -33,6 +33,28 @@ module.exports = (env, argv) => {
 ```
 
 This will create an atlas at `filename` (`icons/icons.svg` in this case).
+
+## In Vite
+Define the plugin in your `vite.config.js`.
+A `referenceFile` must be defined; `filename` defaults to `icons.svg`.
+
+```js
+import path from "node:path"
+import { MaterialSymbolsAtlasPlugin } from "@tjkeller/material-svg-atlas-vite"
+
+export default {
+    plugins: [
+        MaterialSymbolsAtlasPlugin({ referenceFile: path.resolve("material-symbols.json"), filename: "icons/icons.svg" }),
+    ],
+}
+```
+
+At build time the atlas is emitted to `build.outDir`/`filename`
+(`dist/icons/icons.svg` in this case).
+During `vite dev` the atlas is served from memory at `/<filename>`
+(`http://localhost:5173/icons/icons.svg` here), and editing the reference file
+or any local file it references regenerates it automatically.
+Downloaded icons are cached on disk in `node_modules/.cache/material-svg-atlas`.
 
 ## Reference File
 `referenceFile` refers to a `json` file containing the desired symbols.
@@ -76,4 +98,3 @@ Color can be controlled through the `fill` attribute in CSS, e.g.:
 # TODO
 * Version control for symbols (Material Symbols stores prior revisions of icons)
 * Global settings for symbols (weight, opsz, etc)
-* Support for [Vite](https://vite.dev/)

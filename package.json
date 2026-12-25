@@ -8,7 +8,7 @@
 		"packages/*"
 	],
 	"scripts": {
-		"build": "npm run build -w @tjkeller/material-svg-atlas-core && npm run build -w @tjkeller/material-svg-atlas-webpack",
+		"build": "npm run build -w @tjkeller/material-svg-atlas-core && npm run build -w @tjkeller/material-svg-atlas-webpack && npm run build -w @tjkeller/material-svg-atlas-vite",
 		"typecheck": "npm run typecheck --workspaces --if-present"
 	},
 	"devDependencies": {
