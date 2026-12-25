@@ -13,7 +13,7 @@ potentially hundreds of GET's for individual icons.
 
 ## In Webpack
 Define the plugin in your `webpack.config.js`.
-A `referenceFile` and `filename` must be defined.
+A `referenceFile` must be defined; `filename` defaults to `icons.svg`.
 
 ```js
 const path = require("path")
@@ -94,6 +94,16 @@ Color can be controlled through the `fill` attribute in CSS, e.g.:
     fill: white;
 }
 ```
+
+## Packages
+This repository is an npm workspaces monorepo:
+* `@tjkeller/material-svg-atlas-core` — bundler-agnostic icon downloading and
+  atlas generation
+* `@tjkeller/material-svg-atlas-webpack` — the webpack 5 plugin
+* `@tjkeller/material-svg-atlas-vite` — the Vite 5–8 plugin
+
+`npm test` builds the packages and runs the test suites; `npm run typecheck`
+type-checks them.
 
 # TODO
 * Version control for symbols (Material Symbols stores prior revisions of icons)
