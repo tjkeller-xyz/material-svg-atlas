@@ -1,19 +1,30 @@
-const path = require("path")
-const crypto = require("crypto")
-const {
+import path from "node:path"
+import crypto from "node:crypto"
+import {
 	loadReferences,
 	resolveRefs,
 	generateAtlasViewsFromReferences,
 	createDirectoriesForFile,
-} = require("@tjkeller/material-svg-atlas-core")
+} from "@tjkeller/material-svg-atlas-core"
+import type { Compiler } from "webpack"
 
-class MaterialSymbolsAtlasPlugin {
-	constructor({ referenceFile, filename }) {
-		this.referenceFile = path.resolve(referenceFile)
-		this.filename = filename ?? "icons.svg"
+export interface MaterialSymbolsAtlasPluginOptions {
+	/** Path to a JSON file listing the desired symbols (see README) */
+	referenceFile: string
+	/** Name of the emitted atlas asset, relative to webpack's output path */
+	filename?: string
+}
+
+export class MaterialSymbolsAtlasPlugin {
+	private readonly referenceFile: string
+	private readonly filename: string
+
+	constructor(options: MaterialSymbolsAtlasPluginOptions) {
+		this.referenceFile = path.resolve(options.referenceFile)
+		this.filename = options.filename ?? "icons.svg"
 	}
 
-	apply(compiler) {
+	apply(compiler: Compiler): void {
 		compiler.hooks.thisCompilation.tap("MaterialSymbolsAtlasPlugin", (compilation) => {
 			compilation.hooks.processAssets.tapPromise(
 				{
@@ -30,11 +41,11 @@ class MaterialSymbolsAtlasPlugin {
 							.update(JSON.stringify(content))
 							.digest("hex")
 
-						const cached = await cache.getPromise(cacheKey, null)
+						const cached = await cache.getPromise<string | null>(cacheKey, null)
 
 						// Create asset if not existing
 						let atlas = cached
-						if (!cached) {
+						if (atlas == null) {
 							const svgRefs = await resolveRefs(content.refs, path.dirname(this.referenceFile), cache)
 							atlas = await generateAtlasViewsFromReferences(svgRefs)
 							await cache.storePromise(cacheKey, null, atlas)
@@ -44,12 +55,12 @@ class MaterialSymbolsAtlasPlugin {
 
 						compilation.emitAsset(
 							this.filename,
-							new compiler.webpack.sources.RawSource(atlas)
+							new compiler.webpack.sources.RawSource(atlas),
 						)
 					} catch (err) {
-						compilation.errors.push(err)
+						compilation.errors.push(err as Error)
 					}
-				}
+				},
 			)
 		})
 
@@ -59,5 +70,3 @@ class MaterialSymbolsAtlasPlugin {
 		})
 	}
 }
-
-module.exports = MaterialSymbolsAtlasPlugin

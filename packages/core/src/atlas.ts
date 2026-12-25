@@ -1,14 +1,20 @@
-const fs = require("fs")
-const path = require("path")
-const svgSprite = require("svg-sprite")
-const { optimize } = require("svgo")
-const { JSDOM } = require("jsdom")
+import fs from "node:fs"
+import path from "node:path"
+import svgSprite from "svg-sprite"
+import { optimize } from "svgo"
+import { JSDOM } from "jsdom"
+import type { ResolvedRef, SymbolIdFn } from "./types.js"
 
-// Generate <view>'s for referencing sprites in css
-function generateAtlasViews(svgFile, symbolId) {
+/**
+ * Generate `<view>` elements for referencing sprites in CSS.
+ * Turns a sprite containing `<symbol>` elements into a grid of views + uses.
+ */
+export function generateAtlasViews(svgFile: string, symbolId?: SymbolIdFn | null): string {
 	const dom = new JSDOM(svgFile)
 	const document = dom.window.document
 	const svg = document.querySelector("svg")
+	if (!svg)
+		throw new Error("No <svg> element found in the sprite")
 
 	const symbols = document.querySelectorAll("symbol")
 	const width = 24
@@ -20,7 +26,7 @@ function generateAtlasViews(svgFile, symbolId) {
 		const x = col * width
 		const y = row * height
 
-		let id = symbol.getAttribute("id")
+		let id = symbol.getAttribute("id") ?? ""
 		symbol.removeAttribute("xmlns")
 		if (symbolId) {
 			id = symbolId(id)
@@ -32,11 +38,10 @@ function generateAtlasViews(svgFile, symbolId) {
 		svgView.setAttribute("id", `${id}-view`)
 		svgView.setAttribute("viewBox", `${x} ${y} ${width} ${height}`)
 		const svgUse = document.createElement("use")
-		svgUse.setAttribute("width", width)
-		svgUse.setAttribute("height", height)
-		//svgUse.setAttribute("viewBox", "0 -960 960 960")
-		svgUse.setAttribute("x", x)
-		svgUse.setAttribute("y", y)
+		svgUse.setAttribute("width", String(width))
+		svgUse.setAttribute("height", String(height))
+		svgUse.setAttribute("x", String(x))
+		svgUse.setAttribute("y", String(y))
 		svgUse.setAttribute("href", `#${id}`)
 
 		// Append elements
@@ -59,15 +64,25 @@ function generateAtlasViews(svgFile, symbolId) {
 	const svgStr = svg.outerHTML.replaceAll("viewbox", "viewBox") // JSDOM will lower-case all attributes
 	return optimize(svgStr, {
 		multipass: true,
-		plugins: [{ name: "removeUnknownsAndDefaults", active: false }], // Prevent changing of ids
+		// An explicit plugin list disables svgo's preset-default, so only this
+		// plugin runs. (The legacy `active: false` flag from svgo 1.x is ignored
+		// by svgo 3 and rejected by its types.)
+		plugins: [{ name: "removeUnknownsAndDefaults" }],
 	}).data
 }
 
-async function generateAtlasViewsFromReferences(refs, symbolId) {
+/**
+ * Build an SVG atlas from a list of resolved refs (see {@link resolveRefs}).
+ */
+export async function generateAtlasViewsFromReferences(
+	refs: readonly ResolvedRef[],
+	symbolId?: SymbolIdFn | null,
+): Promise<string> {
 	const spriter = new svgSprite({ mode: { symbol: { dest: "", sprite: "icons.svg" } } })
 	// Add refs to spriter
 	for (const ref of refs) {
-		const name = (ref.name ?? ref.symbol ?? ref.path.replace(".svg", "")) + ".svg" // Supposed to pass a file path, make a fake one
+		// Refs may be file paths; synthesize a name from name/symbol/path
+		const name = (ref.name ?? ref.symbol ?? ref.path?.replace(/\.svg$/, "")) + ".svg"
 		spriter.add(name, null, ref.svg)
 	}
 
@@ -76,8 +91,6 @@ async function generateAtlasViewsFromReferences(refs, symbolId) {
 	return generateAtlasViews(result.symbol.sprite.contents.toString(), symbolId)
 }
 
-function createDirectoriesForFile(filePath) {
+export function createDirectoriesForFile(filePath: string): void {
 	fs.mkdirSync(path.dirname(filePath), { recursive: true })
 }
-
-module.exports = { generateAtlasViews, generateAtlasViewsFromReferences, createDirectoriesForFile }

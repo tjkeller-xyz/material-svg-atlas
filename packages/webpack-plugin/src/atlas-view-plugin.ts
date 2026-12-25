@@ -1,12 +1,24 @@
-const { generateAtlasViews } = require("@tjkeller/material-svg-atlas-core")
+import { generateAtlasViews } from "@tjkeller/material-svg-atlas-core"
+import type { SymbolIdFn } from "@tjkeller/material-svg-atlas-core"
+import type { Compiler } from "webpack"
 
-class SVGSymbolAtlasViewPlugin {
-	constructor(options = {}) {
+export interface SVGSymbolAtlasViewPluginOptions {
+	/** File extension of the SVG assets to transform (default ".svg") */
+	suffix?: string
+	/** Optional transform applied to each symbol id */
+	symbolId?: SymbolIdFn
+}
+
+export class SVGSymbolAtlasViewPlugin {
+	private readonly suffix: string
+	private readonly symbolId: SymbolIdFn | null
+
+	constructor(options: SVGSymbolAtlasViewPluginOptions = {}) {
 		this.suffix = options.suffix || ".svg"
 		this.symbolId = options.symbolId || null
 	}
 
-	apply(compiler) {
+	apply(compiler: Compiler): void {
 		compiler.hooks.thisCompilation.tap("SVGSymbolAtlasViewPlugin", (compilation) => {
 			compilation.hooks.processAssets.tap(
 				{
@@ -23,10 +35,8 @@ class SVGSymbolAtlasViewPlugin {
 							compilation.updateAsset(assetName, new compiler.webpack.sources.RawSource(atlasSVG))
 						}
 					}
-				}
+				},
 			)
 		})
 	}
 }
-
-module.exports = SVGSymbolAtlasViewPlugin

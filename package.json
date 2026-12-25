@@ -6,5 +6,15 @@
 	"license": "ISC",
 	"workspaces": [
 		"packages/*"
-	]
+	],
+	"scripts": {
+		"build": "npm run build -w @tjkeller/material-svg-atlas-core && npm run build -w @tjkeller/material-svg-atlas-webpack",
+		"typecheck": "npm run typecheck --workspaces --if-present"
+	},
+	"devDependencies": {
+		"@types/jsdom": "^21.1.7",
+		"@types/node": "^24.0.0",
+		"tsup": "^8.5.0",
+		"typescript": "^5.9.0"
+	}
 }
