@@ -4,7 +4,6 @@ import {
 	loadReferences,
 	resolveRefs,
 	generateAtlasViewsFromReferences,
-	createDirectoriesForFile,
 } from "@tjkeller/material-svg-atlas-core"
 import type { Compiler } from "webpack"
 
@@ -37,6 +36,16 @@ export class MaterialSymbolsAtlasPlugin {
 						const cache = compilation.getCache("MaterialSymbolsAtlasPlugin")
 
 						const content = loadReferences(this.referenceFile)
+
+						// Watch the reference file and every local file it refs so
+						// edits trigger a rebuild (fileDependencies is consulted
+						// when webpack sets up watching after each compilation)
+						compilation.fileDependencies.add(this.referenceFile)
+						const refRoot = path.dirname(this.referenceFile)
+						for (const ref of content.refs)
+							if (ref.path)
+								compilation.fileDependencies.add(path.resolve(refRoot, ref.path))
+
 						const cacheKey = crypto.createHash("sha256")
 							.update(JSON.stringify(content))
 							.digest("hex")
@@ -46,13 +55,13 @@ export class MaterialSymbolsAtlasPlugin {
 						// Create asset if not existing
 						let atlas = cached
 						if (atlas == null) {
-							const svgRefs = await resolveRefs(content.refs, path.dirname(this.referenceFile), cache)
+							const svgRefs = await resolveRefs(content.refs, refRoot, { cache })
 							atlas = await generateAtlasViewsFromReferences(svgRefs)
 							await cache.storePromise(cacheKey, null, atlas)
 						}
 
-						createDirectoriesForFile(this.filename)
-
+						// No need to pre-create directories: webpack's output writer
+						// creates them under `output.path` when the asset is emitted
 						compilation.emitAsset(
 							this.filename,
 							new compiler.webpack.sources.RawSource(atlas),
@@ -62,11 +71,6 @@ export class MaterialSymbolsAtlasPlugin {
 					}
 				},
 			)
-		})
-
-		compiler.hooks.afterCompile.tap("MaterialSymbolsAtlasPlugin", (compilation) => {
-			// Watch the reference file for changes
-			compilation.fileDependencies.add(this.referenceFile)
 		})
 	}
 }

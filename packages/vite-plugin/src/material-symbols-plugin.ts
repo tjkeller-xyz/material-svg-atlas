@@ -50,7 +50,7 @@ export function MaterialSymbolsAtlasPlugin(options: MaterialSymbolsAtlasPluginOp
 		if (cached != null)
 			return cached
 
-		const svgRefs = await resolveRefs(content.refs, path.dirname(referenceFile), fileCache)
+		const svgRefs = await resolveRefs(content.refs, path.dirname(referenceFile), { cache: fileCache })
 		const atlas = await generateAtlasViewsFromReferences(svgRefs)
 		await fileCache.storePromise(cacheKey, null, atlas)
 		return atlas

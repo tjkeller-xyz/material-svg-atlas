@@ -9,7 +9,8 @@
 	],
 	"scripts": {
 		"build": "npm run build -w @tjkeller/material-svg-atlas-core && npm run build -w @tjkeller/material-svg-atlas-webpack && npm run build -w @tjkeller/material-svg-atlas-vite",
-		"typecheck": "npm run typecheck --workspaces --if-present"
+		"typecheck": "npm run build && npm run typecheck --workspaces --if-present",
+		"test": "npm run build && npm run test --workspaces --if-present"
 	},
 	"devDependencies": {
 		"@types/jsdom": "^21.1.7",

@@ -1,5 +1,3 @@
-import fs from "node:fs"
-import path from "node:path"
 import svgSprite from "svg-sprite"
 import { optimize } from "svgo"
 import { JSDOM } from "jsdom"
@@ -19,9 +17,11 @@ export function generateAtlasViews(svgFile: string, symbolId?: SymbolIdFn | null
 	const symbols = document.querySelectorAll("symbol")
 	const width = 24
 	const height = 24
+	const symbolCount = symbols.length
+	const totalCols = Math.max(1, Math.floor(Math.sqrt(symbolCount)))
+	const totalRows = Math.max(1, Math.ceil(symbolCount / totalCols))
 	let row = 0
 	let col = 0
-	const totalCols = Math.floor(Math.sqrt(symbols.length))
 	for (const symbol of symbols) {
 		const x = col * width
 		const y = row * height
@@ -50,13 +50,13 @@ export function generateAtlasViews(svgFile: string, symbolId?: SymbolIdFn | null
 
 		// Adjust row/col
 		col++
-		if (col > totalCols) {
+		if (col >= totalCols) {
 			col = 0
 			row++
 		}
 	}
-	const cWidth = (totalCols + 1) * width
-	const cHeight = (row + 1) * height
+	const cWidth = totalCols * width
+	const cHeight = totalRows * height
 	svg.setAttribute("viewBox", `0 0 ${cWidth} ${cHeight}`)
 	svg.setAttribute("width", `${cWidth}px`)
 	svg.setAttribute("height", `${cHeight}px`)
@@ -89,8 +89,4 @@ export async function generateAtlasViewsFromReferences(
 	// Compile and return atlas
 	const { result } = await spriter.compileAsync()
 	return generateAtlasViews(result.symbol.sprite.contents.toString(), symbolId)
-}
-
-export function createDirectoriesForFile(filePath: string): void {
-	fs.mkdirSync(path.dirname(filePath), { recursive: true })
 }

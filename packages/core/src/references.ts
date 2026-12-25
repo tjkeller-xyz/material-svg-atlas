@@ -3,6 +3,16 @@ import path from "node:path"
 import { MaterialSymbolsDownloader } from "./downloader.js"
 import type { AtlasCache, ReferenceFile, ResolvedRef, SymbolRef } from "./types.js"
 
+/** Default maximum number of concurrent Material Symbols downloads */
+export const DEFAULT_DOWNLOAD_CONCURRENCY = 6
+
+export interface ResolveRefsOptions {
+	/** Cache satisfying {@link AtlasCache}; omit to skip caching */
+	cache?: AtlasCache
+	/** Maximum number of concurrent Material Symbols downloads (default {@link DEFAULT_DOWNLOAD_CONCURRENCY}) */
+	concurrency?: number
+}
+
 export function loadReferences(referenceFile: string): ReferenceFile {
 	const ext = path.extname(referenceFile)
 
@@ -16,35 +26,52 @@ export function loadReferences(referenceFile: string): ReferenceFile {
 	return parsed
 }
 
+/** Map over `items` with at most `limit` in flight, preserving input order */
+async function mapLimit<T>(
+	items: readonly T[],
+	limit: number,
+	fn: (item: T, index: number) => Promise<ResolvedRef>,
+): Promise<ResolvedRef[]> {
+	const results = new Array<ResolvedRef>(items.length)
+	let nextIndex = 0
+	const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+		while (nextIndex < items.length) {
+			const index = nextIndex++
+			results[index] = await fn(items[index], index)
+		}
+	})
+	await Promise.all(workers)
+	return results
+}
+
 /**
  * Fill each ref with its `svg` content, downloading Material Symbols as needed.
+ * Downloads run concurrently (bounded by `concurrency`); results preserve input order.
  * @param refs the references to resolve
  * @param root directory that relative `path` refs are resolved against (usually the reference file's directory)
- * @param cache optional cache satisfying {@link AtlasCache}
+ * @param options cache and concurrency settings
  */
 export async function resolveRefs(
 	refs: readonly SymbolRef[],
 	root: string,
-	cache?: AtlasCache,
+	options: ResolveRefsOptions = {},
 ): Promise<ResolvedRef[]> {
-	const resolved: ResolvedRef[] = []
+	const { cache, concurrency = DEFAULT_DOWNLOAD_CONCURRENCY } = options
 
-	for (const ref of refs) {
-		if (ref.path) {
+	return mapLimit(refs, Math.max(1, concurrency), async (symbolRef) => {
+		if (symbolRef.path) {
 			// Local files
-			const filePath = path.join(root, ref.path)
+			const filePath = path.join(root, symbolRef.path)
 			if (!fs.existsSync(filePath))
 				throw new Error(`SVG asset at ${filePath} does not exist`)
-			resolved.push({ ...ref, svg: fs.readFileSync(filePath, "utf8") })
-		} else if (ref.symbol) {
+			return { ...symbolRef, svg: fs.readFileSync(filePath, "utf8") }
+		} else if (symbolRef.symbol) {
 			// Material symbol icon refs
-			const symbolDl = new MaterialSymbolsDownloader(ref)
+			const symbolDl = new MaterialSymbolsDownloader(symbolRef)
 			const svg = await symbolDl.downloadSvg(cache)
-			resolved.push({ ...ref, svg })
+			return { ...symbolRef, svg }
 		} else {
-			throw new Error(`Ref does not provide a symbol name or path:\n${JSON.stringify(ref)}`)
+			throw new Error(`Ref does not provide a symbol name or path:\n${JSON.stringify(symbolRef)}`)
 		}
-	}
-
-	return resolved
+	})
 }
