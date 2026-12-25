@@ -1,20 +1,10 @@
 {
-  "name": "material-svg-atlas-plugin-webpack",
-  "version": "1.0.0",
-  "main": "src/index.js",
-  "scripts": {
-    "test": "echo no test"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
-  "dependencies": {
-    "axios": "^1.9.0",
-    "jsdom": "^26.1.0",
-    "svg-sprite": "^2.0.4",
-    "svgo": "^3.3.2",
-    "webpack": "^5.99.9",
-    "webpack-sources": "^3.2.3"
-  }
+	"name": "material-svg-atlas",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Download Material Symbols icons and build SVG atlases — webpack and Vite plugins",
+	"license": "ISC",
+	"workspaces": [
+		"packages/*"
+	]
 }

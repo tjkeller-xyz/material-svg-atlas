@@ -1,0 +1,13 @@
+{
+	"name": "@tjkeller/material-svg-atlas-webpack",
+	"version": "0.1.0",
+	"description": "Webpack 5 plugin that builds an SVG atlas from Material Symbols icons",
+	"license": "ISC",
+	"main": "src/index.js",
+	"dependencies": {
+		"@tjkeller/material-svg-atlas-core": "^0.1.0"
+	},
+	"peerDependencies": {
+		"webpack": "^5.0.0"
+	}
+}

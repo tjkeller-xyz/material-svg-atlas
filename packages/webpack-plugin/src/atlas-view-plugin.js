@@ -1,8 +1,4 @@
-const fs = require("fs")
-const path = require("path")
-const { RawSource } = require("webpack-sources")
-const { generateAtlasViews } = require("./utils.js")
-
+const { generateAtlasViews } = require("@tjkeller/material-svg-atlas-core")
 
 class SVGSymbolAtlasViewPlugin {
 	constructor(options = {}) {
@@ -24,7 +20,7 @@ class SVGSymbolAtlasViewPlugin {
 							const atlasSVG = generateAtlasViews(originalSVG, this.symbolId)
 
 							// Replace old SVG asset with new SVG
-							compilation.updateAsset(assetName, new RawSource(atlasSVG))
+							compilation.updateAsset(assetName, new compiler.webpack.sources.RawSource(atlasSVG))
 						}
 					}
 				}

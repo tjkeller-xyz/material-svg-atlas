@@ -1,4 +1,4 @@
-const SVGSymbolAtlasViewPlugin = require("./atlas-plugin.js")
+const SVGSymbolAtlasViewPlugin = require("./atlas-view-plugin.js")
 const MaterialSymbolsAtlasPlugin = require("./material-symbols-plugin.js")
 
 module.exports = {

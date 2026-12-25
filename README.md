@@ -17,7 +17,7 @@ A `referenceFile` and `filename` must be defined.
 
 ```js
 const path = require("path")
-const { MaterialSymbolsAtlasPlugin } = require("material-svg-atlas-plugin-webpack")
+const { MaterialSymbolsAtlasPlugin } = require("@tjkeller/material-svg-atlas-webpack")
 
 const iconsJsonPath = path.resolve(iconsPath, "material-symbols.json")
 const iconsOutPath   = "icons/icons.svg"
