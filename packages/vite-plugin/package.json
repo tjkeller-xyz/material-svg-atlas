@@ -1,6 +1,6 @@
 {
 	"name": "@tjkeller/material-svg-atlas-vite",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Vite plugin that builds an SVG atlas from Material Symbols icons",
 	"license": "ISC",
 	"main": "dist/index.js",
@@ -44,5 +44,10 @@
 	],
 	"publishConfig": {
 		"access": "public"
+	},
+	"author": "Tim Keller <tjk@tjkeller.xyz>",
+	"repository": {
+		"type": "git",
+		"url": "git+https://git.tjkeller.xyz/material-svg-atlas-plugin-webpack.git"
 	}
 }
