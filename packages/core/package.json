@@ -45,6 +45,6 @@
 	"author": "Tim Keller <tjk@tjkeller.xyz>",
 	"repository": {
 		"type": "git",
-		"url": "git+https://git.tjkeller.xyz/material-svg-atlas-plugin-webpack.git"
+		"url": "git+https://github.com/tjkeller-xyz/material-svg-atlas.git"
 	}
 }
