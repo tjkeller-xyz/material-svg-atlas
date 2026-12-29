@@ -76,6 +76,30 @@ The symbols will be downloaded from the Material Symbols database at build time
 and combined into an atlas using [svgo](https://svgo.dev/) and
 [svg-sprite](https://github.com/svg-sprite/svg-sprite).
 
+## Icon Source
+By default, symbol icons are downloaded from the Material Symbols database at
+build time. Set `source: "mirror"` to read them instead from the versioned
+[`@tjkeller/material-symbols-*`](https://www.npmjs.com/search?q=%40tjkeller%2Fmaterial-symbols)
+packages, where each package carries one weight/grade/style combination laid
+out as `{opsz}/{icon}[-fill].svg`:
+
+```js
+new MaterialSymbolsAtlasPlugin({ referenceFile: iconsJsonPath, filename: iconsOutPath, source: "mirror" })
+```
+
+Install the packages your reference file needs — axes map to package names as
+`@tjkeller/material-symbols-w{wght}-g{grad}-{style}` (grade -25 is spelled
+`gn25`), and `opsz` selects the folder:
+
+```sh
+npm install @tjkeller/material-symbols-w400-g0-outlined
+```
+
+Your lockfile then pins the exact icon bytes, and icon resolution happens
+offline at build time. Mirror packages are resolved from webpack's `context`
+(or Vite's `root`, default: the project root), and cached atlases are keyed
+by the installed mirror package versions, so bumping one regenerates them.
+
 ## Atlas Usage in HTML
 To use the generated atlas, you just insert an `svg` containing a `use` into your html.
 The `use` just needs to have the `href` attribute point to `{atlas}#{icon-id}`, e.g.:

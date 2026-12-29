@@ -4,7 +4,9 @@ import {
 	loadReferences,
 	resolveRefs,
 	generateAtlasViewsFromReferences,
+	mirrorPackageVersions,
 } from "@tjkeller/material-svg-atlas-core"
+import type { IconSource } from "@tjkeller/material-svg-atlas-core"
 import type { Compiler } from "webpack"
 
 export interface MaterialSymbolsAtlasPluginOptions {
@@ -12,15 +14,19 @@ export interface MaterialSymbolsAtlasPluginOptions {
 	referenceFile: string
 	/** Name of the emitted atlas asset, relative to webpack's output path */
 	filename?: string
+	/** Where symbol icons come from: "google" (default) or "mirror" (installed `@tjkeller/material-symbols-*` packages) */
+	source?: IconSource
 }
 
 export class MaterialSymbolsAtlasPlugin {
 	private readonly referenceFile: string
 	private readonly filename: string
+	private readonly source: IconSource
 
 	constructor(options: MaterialSymbolsAtlasPluginOptions) {
 		this.referenceFile = path.resolve(options.referenceFile)
 		this.filename = options.filename ?? "icons.svg"
+		this.source = options.source ?? "google"
 	}
 
 	apply(compiler: Compiler): void {
@@ -48,6 +54,9 @@ export class MaterialSymbolsAtlasPlugin {
 
 						const cacheKey = crypto.createHash("sha256")
 							.update(JSON.stringify(content))
+							// In mirror mode, include the installed mirror package
+							// versions so bumping one invalidates cached atlases
+							.update(this.source === "mirror" ? mirrorPackageVersions(content.refs, compiler.context).join("\n") : "")
 							.digest("hex")
 
 						const cached = await cache.getPromise<string | null>(cacheKey, null)
@@ -55,7 +64,11 @@ export class MaterialSymbolsAtlasPlugin {
 						// Create asset if not existing
 						let atlas = cached
 						if (atlas == null) {
-							const svgRefs = await resolveRefs(content.refs, refRoot, { cache })
+							const svgRefs = await resolveRefs(content.refs, refRoot, {
+								cache,
+								source: this.source,
+								resolveFrom: compiler.context,
+							})
 							atlas = await generateAtlasViewsFromReferences(svgRefs)
 							await cache.storePromise(cacheKey, null, atlas)
 						}

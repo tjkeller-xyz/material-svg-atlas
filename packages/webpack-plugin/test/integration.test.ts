@@ -80,3 +80,48 @@ test("webpack build reports a missing reference file as a compilation error", as
 		)
 	})
 })
+
+test("webpack mirror mode reads symbol icons from installed mirror packages", async (t) => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "msa-webpack-mirror-"))
+	t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+
+	fs.writeFileSync(path.join(dir, "main.js"), "console.log('entry')\n")
+	fs.writeFileSync(path.join(dir, "ref.json"), JSON.stringify({ refs: [{ symbol: "warning" }] }))
+	const pkgRoot = path.join(dir, "node_modules", "@tjkeller", "material-symbols-w400-g0-outlined")
+	fs.mkdirSync(path.join(pkgRoot, "24"), { recursive: true })
+	fs.writeFileSync(
+		path.join(pkgRoot, "package.json"),
+		JSON.stringify({ name: "@tjkeller/material-symbols-w400-g0-outlined", version: "0.1.0" }),
+	)
+	fs.writeFileSync(
+		path.join(pkgRoot, "24", "warning.svg"),
+		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9 9h6v6H9z"/></svg>`,
+	)
+
+	await new Promise<void>((resolve, reject) => {
+		webpack(
+			{
+				mode: "development",
+				context: dir,
+				entry: path.join(dir, "main.js"),
+				output: { path: path.join(dir, "dist") },
+				plugins: [
+					new MaterialSymbolsAtlasPlugin({
+						referenceFile: path.join(dir, "ref.json"),
+						filename: "icons.svg",
+						source: "mirror",
+					}),
+				],
+			},
+			(err, stats) => {
+				if (err) return reject(err)
+				if (stats?.hasErrors())
+					return reject(new Error(stats.toString({ all: false, errors: true })))
+				resolve()
+			},
+		)
+	})
+	const atlas = fs.readFileSync(path.join(dir, "dist", "icons.svg"), "utf8")
+	assert.match(atlas, /id="warning"/)
+	assert.match(atlas, /<path d="M9 9h6v6H9z"\/>/)
+})

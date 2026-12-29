@@ -36,6 +36,19 @@ The reference file lists the icons you want:
 In watch mode, editing the reference file (or any local file it references)
 triggers a rebuild. Downloaded icons are cached by webpack's persistent cache.
 
+Set `source: "mirror"` to read icons from installed
+`@tjkeller/material-symbols-*` packages instead of downloading them at build
+time. Install the packages your refs need — axes map to names as
+`@tjkeller/material-symbols-w{wght}-g{grad}-{style}` (grade -25 is spelled
+`gn25`), and `opsz` selects the folder:
+
+```sh
+npm install @tjkeller/material-symbols-w400-g0-outlined
+```
+
+Your lockfile then pins the exact icon bytes, and icon resolution happens
+offline.
+
 Use the atlas in HTML:
 
 ```html

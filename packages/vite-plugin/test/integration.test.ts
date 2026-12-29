@@ -37,6 +37,41 @@ test("vite build emits an atlas from local refs", async (t) => {
 	assert.match(atlas, /href="#custom_icon"/)
 })
 
+test("vite mirror mode reads symbol icons from installed mirror packages", async (t) => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "msa-vite-mirror-"))
+	t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+
+	fs.writeFileSync(path.join(dir, "index.html"), "<!doctype html><html><body><script type=\"module\" src=\"/main.js\"></script></body></html>")
+	fs.writeFileSync(path.join(dir, "main.js"), "console.log('entry')\n")
+	fs.writeFileSync(path.join(dir, "ref.json"), JSON.stringify({ refs: [{ symbol: "warning" }] }))
+	const pkgRoot = path.join(dir, "node_modules", "@tjkeller", "material-symbols-w400-g0-outlined")
+	fs.mkdirSync(path.join(pkgRoot, "24"), { recursive: true })
+	fs.writeFileSync(
+		path.join(pkgRoot, "package.json"),
+		JSON.stringify({ name: "@tjkeller/material-symbols-w400-g0-outlined", version: "0.1.0" }),
+	)
+	fs.writeFileSync(
+		path.join(pkgRoot, "24", "warning.svg"),
+		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9 9h6v6H9z"/></svg>`,
+	)
+
+	await build({
+		root: dir,
+		logLevel: "silent",
+		plugins: [
+			MaterialSymbolsAtlasPlugin({
+				referenceFile: path.join(dir, "ref.json"),
+				filename: "icons.svg",
+				source: "mirror",
+			}),
+		],
+		build: { outDir: "dist" },
+	})
+	const atlas = fs.readFileSync(path.join(dir, "dist", "icons.svg"), "utf8")
+	assert.match(atlas, /id="warning"/)
+	assert.match(atlas, /<path d="M9 9h6v6H9z"\/>/)
+})
+
 test("vite dev serves the atlas and regenerates it when the reference file changes", async (t) => {
 	const dir = makeFixture()
 	t.after(() => fs.rmSync(dir, { recursive: true, force: true }))

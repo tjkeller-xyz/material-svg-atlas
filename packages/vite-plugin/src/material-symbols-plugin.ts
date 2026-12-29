@@ -5,8 +5,9 @@ import {
 	loadReferences,
 	resolveRefs,
 	generateAtlasViewsFromReferences,
+	mirrorPackageVersions,
 } from "@tjkeller/material-svg-atlas-core"
-import type { SymbolRef } from "@tjkeller/material-svg-atlas-core"
+import type { IconSource, SymbolRef } from "@tjkeller/material-svg-atlas-core"
 import type { Plugin } from "vite"
 
 export interface MaterialSymbolsAtlasPluginOptions {
@@ -16,6 +17,8 @@ export interface MaterialSymbolsAtlasPluginOptions {
 	filename?: string
 	/** Directory for the on-disk icon cache (default: "<root>/node_modules/.cache/material-svg-atlas") */
 	cacheDir?: string
+	/** Where symbol icons come from: "google" (default) or "mirror" (installed `@tjkeller/material-symbols-*` packages) */
+	source?: IconSource
 }
 
 /** Absolute paths of all local `path` refs, resolved against the reference file's directory */
@@ -27,6 +30,7 @@ function localRefPaths(referenceFile: string, refs: readonly SymbolRef[]): strin
 export function MaterialSymbolsAtlasPlugin(options: MaterialSymbolsAtlasPluginOptions): Plugin {
 	const referenceFile = path.resolve(options.referenceFile)
 	const filename = options.filename ?? "icons.svg"
+	const source = options.source ?? "google"
 	let projectRoot = process.cwd()
 	let cache: FileCache | null = null
 	let devAtlas: Promise<string> | null = null
@@ -43,6 +47,9 @@ export function MaterialSymbolsAtlasPlugin(options: MaterialSymbolsAtlasPluginOp
 		const content = loadReferences(referenceFile)
 		const cacheKey = crypto.createHash("sha256")
 			.update(JSON.stringify(content))
+			// In mirror mode, include the installed mirror package
+			// versions so bumping one invalidates cached atlases
+			.update(source === "mirror" ? mirrorPackageVersions(content.refs, projectRoot).join("\n") : "")
 			.digest("hex")
 
 		const fileCache = getCache()
@@ -50,7 +57,11 @@ export function MaterialSymbolsAtlasPlugin(options: MaterialSymbolsAtlasPluginOp
 		if (cached != null)
 			return cached
 
-		const svgRefs = await resolveRefs(content.refs, path.dirname(referenceFile), { cache: fileCache })
+		const svgRefs = await resolveRefs(content.refs, path.dirname(referenceFile), {
+			cache: fileCache,
+			source,
+			resolveFrom: projectRoot,
+		})
 		const atlas = await generateAtlasViewsFromReferences(svgRefs)
 		await fileCache.storePromise(cacheKey, null, atlas)
 		return atlas

@@ -20,8 +20,16 @@ import {
 	generateAtlasViews,        // sprite -> grid of <view>/<use>
 	generateAtlasViewsFromReferences, // refs -> atlas string
 	FileCache,                 // filesystem-backed cache
+	mirrorPackageName,         // axes -> "@tjkeller/material-symbols-w{wght}-g{grad}-{style}"
+	mirrorIconPath,            // axes -> "{opsz}/{icon}[-fill].svg" within a mirror package
+	mirrorPackageVersions,     // installed "name@version" of the mirror packages refs need
 } from "@tjkeller/material-svg-atlas-core"
 ```
+
+`resolveRefs` accepts `source: "mirror"` (default `"google"`) to read symbol
+icons from installed `@tjkeller/material-symbols-*` packages instead of
+downloading them, with `resolveFrom` as the base directory for Node
+resolution.
 
 Reference file format:
 

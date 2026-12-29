@@ -3,6 +3,13 @@ export type SymbolWeight = 100 | 200 | 300 | 400 | 500 | 600 | 700
 export type SymbolGrad = -25 | 0 | 200
 export type SymbolOpsz = 20 | 24 | 40 | 48
 
+/**
+ * Where symbol icons come from:
+ * - `"google"`: download from fonts.gstatic.com (default)
+ * - `"mirror"`: read from installed `@tjkeller/material-symbols-*` packages
+ */
+export type IconSource = "google" | "mirror"
+
 export interface SymbolRef {
 	/** Name of a Material Symbols icon, e.g. "warning" */
 	symbol?: string

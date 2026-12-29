@@ -1,7 +1,8 @@
 import fs from "node:fs"
 import path from "node:path"
 import { MaterialSymbolsDownloader } from "./downloader.js"
-import type { AtlasCache, ReferenceFile, ResolvedRef, SymbolRef } from "./types.js"
+import { resolveMirrorIcon } from "./mirror.js"
+import type { AtlasCache, IconSource, ReferenceFile, ResolvedRef, SymbolRef } from "./types.js"
 
 /** Default maximum number of concurrent Material Symbols downloads */
 export const DEFAULT_DOWNLOAD_CONCURRENCY = 6
@@ -11,6 +12,10 @@ export interface ResolveRefsOptions {
 	cache?: AtlasCache
 	/** Maximum number of concurrent Material Symbols downloads (default {@link DEFAULT_DOWNLOAD_CONCURRENCY}) */
 	concurrency?: number
+	/** Where symbol icons come from: "google" (default) or "mirror" (see {@link IconSource}) */
+	source?: IconSource
+	/** Base directory for Node resolution in mirror mode (default: `process.cwd()`) */
+	resolveFrom?: string
 }
 
 export function loadReferences(referenceFile: string): ReferenceFile {
@@ -49,14 +54,14 @@ async function mapLimit<T>(
  * Downloads run concurrently (bounded by `concurrency`); results preserve input order.
  * @param refs the references to resolve
  * @param root directory that relative `path` refs are resolved against (usually the reference file's directory)
- * @param options cache and concurrency settings
+ * @param options cache, concurrency, and icon source settings
  */
 export async function resolveRefs(
 	refs: readonly SymbolRef[],
 	root: string,
 	options: ResolveRefsOptions = {},
 ): Promise<ResolvedRef[]> {
-	const { cache, concurrency = DEFAULT_DOWNLOAD_CONCURRENCY } = options
+	const { cache, concurrency = DEFAULT_DOWNLOAD_CONCURRENCY, source = "google", resolveFrom = process.cwd() } = options
 
 	return mapLimit(refs, Math.max(1, concurrency), async (symbolRef) => {
 		if (symbolRef.path) {
@@ -67,8 +72,9 @@ export async function resolveRefs(
 			return { ...symbolRef, svg: fs.readFileSync(filePath, "utf8") }
 		} else if (symbolRef.symbol) {
 			// Material symbol icon refs
-			const symbolDl = new MaterialSymbolsDownloader(symbolRef)
-			const svg = await symbolDl.downloadSvg(cache)
+			const svg = source === "mirror"
+				? resolveMirrorIcon(symbolRef, resolveFrom)
+				: await new MaterialSymbolsDownloader(symbolRef).downloadSvg(cache)
 			return { ...symbolRef, svg }
 		} else {
 			throw new Error(`Ref does not provide a symbol name or path:\n${JSON.stringify(symbolRef)}`)
