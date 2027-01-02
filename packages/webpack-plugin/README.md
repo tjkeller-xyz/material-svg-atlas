@@ -49,6 +49,9 @@ npm install @tjkeller/material-symbols-w400-g0-outlined
 Your lockfile then pins the exact icon bytes, and icon resolution happens
 offline.
 
+A `defaults` option sets global per-axis values (`style`, `wght`, `grad`,
+`fill`, `opsz`); a ref's own axes win.
+
 Use the atlas in HTML:
 
 ```html

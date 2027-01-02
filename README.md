@@ -72,6 +72,14 @@ It also allows for non-material icons to be included via using `path`.
 ]}
 ```
 
+Global per-axis defaults can be set in the plugin options — a ref's own axes
+win, and a missing axis falls back to the defaults, then to the built-in ones
+(outlined, wght 400, grad 0, no fill, opsz 24):
+
+```js
+new MaterialSymbolsAtlasPlugin({ referenceFile: iconsJsonPath, defaults: { wght: 100, opsz: 24 } })
+```
+
 The symbols will be downloaded from the Material Symbols database at build time
 and combined into an atlas using [svgo](https://svgo.dev/) and
 [svg-sprite](https://github.com/svg-sprite/svg-sprite).
@@ -131,4 +139,3 @@ type-checks them.
 
 # TODO
 * Version control for symbols (Material Symbols stores prior revisions of icons)
-* Global settings for symbols (weight, opsz, etc)

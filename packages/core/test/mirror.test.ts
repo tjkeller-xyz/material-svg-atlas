@@ -4,6 +4,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { mirrorIconPath, mirrorPackageName, mirrorPackageVersions, resolveRefs } from "@tjkeller/material-svg-atlas-core"
+import type { SymbolAxisDefaults } from "@tjkeller/material-svg-atlas-core"
 
 test("mirrorPackageName maps axes to mirror package names", () => {
 	assert.equal(mirrorPackageName(400, 0, "outlined"), "@tjkeller/material-symbols-w400-g0-outlined")
@@ -60,6 +61,37 @@ test("resolveRefs mirror mode fails when the icon file is not in the package", a
 	await assert.rejects(
 		() => resolveRefs([{ symbol: "warning" }], dir, { source: "mirror", resolveFrom: dir }),
 		/was not found in mirror package/,
+	)
+})
+
+test("resolveRefs applies global defaults to symbol refs", async () => {
+	const dir = makeMirrorFixture("@tjkeller/material-symbols-w100-g0-outlined", { "24/warning.svg": warningSvg })
+	const refs = await resolveRefs([{ symbol: "warning" }], dir, {
+		source: "mirror",
+		resolveFrom: dir,
+		defaults: { wght: 100 },
+	})
+	assert.equal(refs[0].wght, 100)
+	assert.equal(refs[0].svg, warningSvg)
+})
+
+test("resolveRefs: a ref's own axes win over global defaults", async () => {
+	const dir = makeMirrorFixture("@tjkeller/material-symbols-w400-g0-outlined", { "24/warning.svg": warningSvg })
+	const refs = await resolveRefs([{ symbol: "warning", wght: 400 }], dir, {
+		source: "mirror",
+		resolveFrom: dir,
+		defaults: { wght: 100 },
+	})
+	assert.equal(refs[0].wght, 400)
+	assert.equal(refs[0].svg, warningSvg)
+})
+
+test("resolveRefs rejects invalid global defaults", async () => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "msa-mirror-"))
+	const badDefaults = { wght: 350 } as unknown as SymbolAxisDefaults
+	await assert.rejects(
+		() => resolveRefs([{ symbol: "warning" }], dir, { source: "mirror", resolveFrom: dir, defaults: badDefaults }),
+		/Wght "350" is not valid/,
 	)
 })
 

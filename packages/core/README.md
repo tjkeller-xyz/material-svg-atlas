@@ -28,8 +28,8 @@ import {
 
 `resolveRefs` accepts `source: "mirror"` (default `"google"`) to read symbol
 icons from installed `@tjkeller/material-symbols-*` packages instead of
-downloading them, with `resolveFrom` as the base directory for Node
-resolution.
+downloading them, `resolveFrom` as the base directory for Node resolution, and
+`defaults` for global per-axis defaults.
 
 Reference file format:
 

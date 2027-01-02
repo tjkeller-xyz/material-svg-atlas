@@ -10,6 +10,15 @@ export type SymbolOpsz = 20 | 24 | 40 | 48
  */
 export type IconSource = "google" | "mirror"
 
+/** Global per-axis defaults for symbol refs; a ref's own axes win */
+export interface SymbolAxisDefaults {
+	style?: SymbolStyle
+	wght?: SymbolWeight
+	grad?: SymbolGrad
+	fill?: boolean
+	opsz?: SymbolOpsz
+}
+
 export interface SymbolRef {
 	/** Name of a Material Symbols icon, e.g. "warning" */
 	symbol?: string

@@ -7,7 +7,7 @@ import {
 	generateAtlasViewsFromReferences,
 	mirrorPackageVersions,
 } from "@tjkeller/material-svg-atlas-core"
-import type { IconSource, SymbolRef } from "@tjkeller/material-svg-atlas-core"
+import type { IconSource, SymbolAxisDefaults, SymbolRef } from "@tjkeller/material-svg-atlas-core"
 import type { Plugin } from "vite"
 
 export interface MaterialSymbolsAtlasPluginOptions {
@@ -19,6 +19,8 @@ export interface MaterialSymbolsAtlasPluginOptions {
 	cacheDir?: string
 	/** Where symbol icons come from: "google" (default) or "mirror" (installed `@tjkeller/material-symbols-*` packages) */
 	source?: IconSource
+	/** Global per-axis defaults (style, wght, grad, fill, opsz); a ref's own axes win */
+	defaults?: SymbolAxisDefaults
 }
 
 /** Absolute paths of all local `path` refs, resolved against the reference file's directory */
@@ -31,6 +33,7 @@ export function MaterialSymbolsAtlasPlugin(options: MaterialSymbolsAtlasPluginOp
 	const referenceFile = path.resolve(options.referenceFile)
 	const filename = options.filename ?? "icons.svg"
 	const source = options.source ?? "google"
+	const defaults = options.defaults
 	let projectRoot = process.cwd()
 	let cache: FileCache | null = null
 	let devAtlas: Promise<string> | null = null
@@ -61,6 +64,7 @@ export function MaterialSymbolsAtlasPlugin(options: MaterialSymbolsAtlasPluginOp
 			cache: fileCache,
 			source,
 			resolveFrom: projectRoot,
+			defaults,
 		})
 		const atlas = await generateAtlasViewsFromReferences(svgRefs)
 		await fileCache.storePromise(cacheKey, null, atlas)

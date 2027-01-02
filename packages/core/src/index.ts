@@ -7,6 +7,7 @@ export type { ResolveRefsOptions } from "./references.js"
 export { FileCache } from "./cache.js"
 export type {
 	IconSource,
+	SymbolAxisDefaults,
 	SymbolStyle,
 	SymbolWeight,
 	SymbolGrad,

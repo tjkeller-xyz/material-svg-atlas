@@ -2,10 +2,24 @@ import fs from "node:fs"
 import path from "node:path"
 import { MaterialSymbolsDownloader } from "./downloader.js"
 import { resolveMirrorIcon } from "./mirror.js"
-import type { AtlasCache, IconSource, ReferenceFile, ResolvedRef, SymbolRef } from "./types.js"
+import type { AtlasCache, IconSource, ReferenceFile, ResolvedRef, SymbolAxisDefaults, SymbolRef } from "./types.js"
 
 /** Default maximum number of concurrent Material Symbols downloads */
 export const DEFAULT_DOWNLOAD_CONCURRENCY = 6
+
+/** Fill missing axes on a symbol ref from the global defaults; the ref's own axes win */
+function withDefaults(ref: SymbolRef, defaults?: SymbolAxisDefaults): SymbolRef {
+	if (defaults == null)
+		return ref
+
+	const merged: SymbolRef = { ...ref }
+	if (merged.style == null && defaults.style != null) merged.style = defaults.style
+	if (merged.wght == null && defaults.wght != null) merged.wght = defaults.wght
+	if (merged.grad == null && defaults.grad != null) merged.grad = defaults.grad
+	if (merged.fill == null && defaults.fill != null) merged.fill = defaults.fill
+	if (merged.opsz == null && defaults.opsz != null) merged.opsz = defaults.opsz
+	return merged
+}
 
 export interface ResolveRefsOptions {
 	/** Cache satisfying {@link AtlasCache}; omit to skip caching */
@@ -16,6 +30,8 @@ export interface ResolveRefsOptions {
 	source?: IconSource
 	/** Base directory for Node resolution in mirror mode (default: `process.cwd()`) */
 	resolveFrom?: string
+	/** Global per-axis defaults applied to symbol refs that omit an axis */
+	defaults?: SymbolAxisDefaults
 }
 
 export function loadReferences(referenceFile: string): ReferenceFile {
@@ -61,7 +77,7 @@ export async function resolveRefs(
 	root: string,
 	options: ResolveRefsOptions = {},
 ): Promise<ResolvedRef[]> {
-	const { cache, concurrency = DEFAULT_DOWNLOAD_CONCURRENCY, source = "google", resolveFrom = process.cwd() } = options
+	const { cache, concurrency = DEFAULT_DOWNLOAD_CONCURRENCY, source = "google", resolveFrom = process.cwd(), defaults } = options
 
 	return mapLimit(refs, Math.max(1, concurrency), async (symbolRef) => {
 		if (symbolRef.path) {
@@ -72,10 +88,11 @@ export async function resolveRefs(
 			return { ...symbolRef, svg: fs.readFileSync(filePath, "utf8") }
 		} else if (symbolRef.symbol) {
 			// Material symbol icon refs
+			const ref = withDefaults(symbolRef, defaults)
 			const svg = source === "mirror"
-				? resolveMirrorIcon(symbolRef, resolveFrom)
-				: await new MaterialSymbolsDownloader(symbolRef).downloadSvg(cache)
-			return { ...symbolRef, svg }
+				? resolveMirrorIcon(ref, resolveFrom)
+				: await new MaterialSymbolsDownloader(ref).downloadSvg(cache)
+			return { ...ref, svg }
 		} else {
 			throw new Error(`Ref does not provide a symbol name or path:\n${JSON.stringify(symbolRef)}`)
 		}

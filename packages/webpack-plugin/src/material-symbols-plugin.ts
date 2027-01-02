@@ -6,7 +6,7 @@ import {
 	generateAtlasViewsFromReferences,
 	mirrorPackageVersions,
 } from "@tjkeller/material-svg-atlas-core"
-import type { IconSource } from "@tjkeller/material-svg-atlas-core"
+import type { IconSource, SymbolAxisDefaults } from "@tjkeller/material-svg-atlas-core"
 import type { Compiler } from "webpack"
 
 export interface MaterialSymbolsAtlasPluginOptions {
@@ -16,17 +16,21 @@ export interface MaterialSymbolsAtlasPluginOptions {
 	filename?: string
 	/** Where symbol icons come from: "google" (default) or "mirror" (installed `@tjkeller/material-symbols-*` packages) */
 	source?: IconSource
+	/** Global per-axis defaults (style, wght, grad, fill, opsz); a ref's own axes win */
+	defaults?: SymbolAxisDefaults
 }
 
 export class MaterialSymbolsAtlasPlugin {
 	private readonly referenceFile: string
 	private readonly filename: string
 	private readonly source: IconSource
+	private readonly defaults: SymbolAxisDefaults | undefined
 
 	constructor(options: MaterialSymbolsAtlasPluginOptions) {
 		this.referenceFile = path.resolve(options.referenceFile)
 		this.filename = options.filename ?? "icons.svg"
 		this.source = options.source ?? "google"
+		this.defaults = options.defaults
 	}
 
 	apply(compiler: Compiler): void {
@@ -68,6 +72,7 @@ export class MaterialSymbolsAtlasPlugin {
 								cache,
 								source: this.source,
 								resolveFrom: compiler.context,
+								defaults: this.defaults,
 							})
 							atlas = await generateAtlasViewsFromReferences(svgRefs)
 							await cache.storePromise(cacheKey, null, atlas)
